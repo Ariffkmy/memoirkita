@@ -5,6 +5,8 @@ import { supabase } from './supabaseClient'
 import { isAdmin } from './adminConfig'
 import Navbar from './components/Navbar'
 import Landing from './components/Landing'
+import SampleGallery from './components/SampleGallery'
+import CreateGallery from './components/CreateGallery'
 import GuestGallery from './components/GuestGallery'
 import Dashboard from './components/Dashboard'
 import DashboardLogin from './components/DashboardLogin'
@@ -41,6 +43,8 @@ function App() {
         <Navbar session={session} />
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/contoh" element={<SampleGallery />} />
+          <Route path="/cipta" element={<CreateGallery />} />
           <Route path="/g/:slug" element={<GuestGallery />} />
           <Route path="/demo" element={<GuestGallery />} />
           <Route

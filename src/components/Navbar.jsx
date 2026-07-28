@@ -1,29 +1,50 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useLang } from '../context/LangContext'
 import { supabase } from '../supabaseClient'
 import { isAdmin } from '../adminConfig'
+import Logo from './Logo'
+
+const marketingLinks = [
+  { href: '#how-it-works', label: 'Cara Ia Berfungsi' },
+  { href: '#qr', label: 'Kod QR' },
+  { href: '#features', label: 'Ciri-ciri' },
+  { href: '#pricing', label: 'Harga' },
+  { href: '#faq', label: 'Soalan Lazim' },
+]
 
 export default function Navbar({ session }) {
-  const { t, lang, setLang } = useLang()
+  const { t } = useLang()
+  const { pathname } = useLocation()
+  const isLanding = pathname === '/'
+
+  function scrollTo(e, href) {
+    e.preventDefault()
+    document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   return (
-    <nav className="nav">
-      <Link to="/" className="nav-brand">{t('brand')}</Link>
-      <div className="nav-links">
-        <div className="lang-toggle">
-          <button className={`lang-btn ${lang === 'en' ? 'active' : ''}`} onClick={() => setLang('en')}>EN</button>
-          <button className={`lang-btn ${lang === 'ms' ? 'active' : ''}`} onClick={() => setLang('ms')}>MY</button>
-        </div>
-        {session ? (
-          <>
-            {isAdmin(session) && <Link to="/admin">{t('admin')}</Link>}
-            <Link to="/dashboard">{t('dashboard')}</Link>
-            <button className="btn btn-sm btn-ghost" onClick={() => supabase.auth.signOut()}>{t('logout')}</button>
-          </>
-        ) : (
-          <Link to="/dashboard">{t('login')}</Link>
+    <header className="nav-bar">
+      <nav className={`nav ${isLanding ? 'nav-wide' : ''}`}>
+        <Link to="/" className="nav-brand"><Logo height={40} /></Link>
+
+        {isLanding && (
+          <div className="nav-marketing">
+            {marketingLinks.map((l) => (
+              <a key={l.href} href={l.href} onClick={(e) => scrollTo(e, l.href)}>{l.label}</a>
+            ))}
+          </div>
         )}
-      </div>
-    </nav>
+
+        <div className="nav-links">
+          {session && (
+            <>
+              {isAdmin(session) && <Link to="/admin">{t('admin')}</Link>}
+              <Link to="/dashboard">{t('dashboard')}</Link>
+              <button className="btn btn-sm btn-ghost" onClick={() => supabase.auth.signOut()}>{t('logout')}</button>
+            </>
+          )}
+        </div>
+      </nav>
+    </header>
   )
 }
