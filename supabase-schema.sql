@@ -15,7 +15,12 @@ CREATE TABLE events (
   accent_color VARCHAR(7) DEFAULT '#c9a94e',
   is_active BOOLEAN DEFAULT true,
   welcome_message TEXT DEFAULT 'Scan to share your wishes!',
-  -- Ceremony / venue details
+  -- Ceremony / venue details.
+  -- NOTE: `venue` is written by the public create-gallery wizard, while the
+  -- admin form writes the venue_name/address/map_url trio. The guest gallery
+  -- falls back `venue || venue_name`. Worth unifying onto one column later.
+  venue VARCHAR(255),
+  audio_url TEXT,
   venue_name VARCHAR(255),
   venue_address TEXT,
   venue_map_url TEXT,
@@ -47,7 +52,10 @@ CREATE TABLE photos (
 CREATE OR REPLACE FUNCTION public_handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.events (id, slug, title, date, couple_name, email, password_hash, is_active)
+  -- Blank metadata used to produce an empty slug (breaking /g/:slug and
+  -- colliding on the UNIQUE index for the second such signup), so every
+  -- required column falls back to a generated value.
+  INSERT INTO public.events (id, slug, title, date, couple_name, email, password_hash, venue, is_active)
   VALUES (
     NEW.id,
     COALESCE(NULLIF(NEW.raw_user_meta_data->>'slug', ''), 'event-' || SUBSTRING(NEW.id::TEXT, 1, 8)),
@@ -56,7 +64,11 @@ BEGIN
     COALESCE(NULLIF(NEW.raw_user_meta_data->>'couple_name', ''), SPLIT_PART(NEW.email, '@', 1)),
     NEW.email,
     NEW.encrypted_password,
-    false
+    NEW.raw_user_meta_data->>'venue',
+    -- The create-gallery wizard hands the couple a QR immediately, so the
+    -- gallery must be readable by guests right away. Admins can still pull
+    -- an event offline from the dashboard.
+    true
   );
   RETURN NEW;
 END;
@@ -144,3 +156,14 @@ CREATE POLICY "Admins can manage photos" ON photos
 
 CREATE POLICY "Admins can delete photos" ON photos
   FOR DELETE USING (is_admin());
+
+-- ─────────────────────────────────────────────────────────────
+-- 8. Signup trigger
+--    The function above was defined but never attached, so signing
+--    up created an auth user and no event — every scanned QR hit
+--    "Event not found".
+-- ─────────────────────────────────────────────────────────────
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public_handle_new_user();

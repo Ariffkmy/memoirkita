@@ -2,7 +2,12 @@
 -- Run this in Supabase SQL Editor on an existing database.
 -- (supabase-schema.sql already includes everything below for fresh installs.)
 
+-- Run this AFTER supabase/migrations/*.sql — section 4 below supersedes the
+-- trigger those files install.
+
 -- 1. Ceremony / venue details
+ALTER TABLE events ADD COLUMN IF NOT EXISTS venue VARCHAR(255);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS audio_url TEXT;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS venue_name VARCHAR(255);
 ALTER TABLE events ADD COLUMN IF NOT EXISTS venue_address TEXT;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS venue_map_url TEXT;
@@ -46,7 +51,7 @@ CREATE POLICY "Admins can delete photos" ON photos
 CREATE OR REPLACE FUNCTION public_handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.events (id, slug, title, date, couple_name, email, password_hash, is_active)
+  INSERT INTO public.events (id, slug, title, date, couple_name, email, password_hash, venue, is_active)
   VALUES (
     NEW.id,
     COALESCE(NULLIF(NEW.raw_user_meta_data->>'slug', ''), 'event-' || SUBSTRING(NEW.id::TEXT, 1, 8)),
@@ -55,7 +60,10 @@ BEGIN
     COALESCE(NULLIF(NEW.raw_user_meta_data->>'couple_name', ''), SPLIT_PART(NEW.email, '@', 1)),
     NEW.email,
     NEW.encrypted_password,
-    false
+    NEW.raw_user_meta_data->>'venue',
+    -- The create-gallery wizard hands out a QR immediately, so guests must be
+    -- able to read the gallery right away.
+    true
   );
   RETURN NEW;
 END;

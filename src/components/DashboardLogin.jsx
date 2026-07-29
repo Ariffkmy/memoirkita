@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { useLang } from '../context/LangContext'
+import Logo from './Logo'
 
 export default function DashboardLogin({ onLogin }) {
   const { t } = useLang()
@@ -45,8 +46,8 @@ export default function DashboardLogin({ onLogin }) {
   return (
     <div className="page-center">
       <div className="login-wrap">
-        <h1 className="script" style={{ color: 'var(--gold)' }}>{t('brand')}</h1>
-        <div className="sub">{t('login')}</div>
+        <Logo height={68} style={{ margin: '0 auto 4px' }} />
+        <div className="sub">{isSignUp ? t('signUp') : t('login')}</div>
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">

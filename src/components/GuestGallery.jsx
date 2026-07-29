@@ -3,6 +3,33 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { useLang } from '../context/LangContext'
 import PhotoUpload from './PhotoUpload'
+import Logo from './Logo'
+
+// ── Tab bar icons ──
+const UploadIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+  </svg>
+)
+
+const MessageIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 21l1.9-4.1a8.4 8.4 0 0 1-.9-3.9 8.4 8.4 0 0 1 8.4-8.4h.6a8.4 8.4 0 0 1 8 8z" />
+  </svg>
+)
+
+const AudioIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
+  </svg>
+)
+
+const TABS = [
+  { id: 'upload', label: 'Upload', Icon: UploadIcon },
+  { id: 'message', label: 'Message', Icon: MessageIcon },
+  { id: 'audio', label: 'Audio', Icon: AudioIcon },
+]
 
 function formatDate(date, lang) {
   if (!date) return ''
@@ -24,11 +51,12 @@ function timeRange({ ceremony_start, ceremony_end }) {
 
 export default function GuestGallery() {
   const { slug } = useParams()
-  const { t, lang, setLang } = useLang()
+  const { t, lang } = useLang()
   const [event, setEvent] = useState(null)
   const [photos, setPhotos] = useState([])
   const [loading, setLoading] = useState(true)
   const [slideIndex, setSlideIndex] = useState(null)
+  const [tab, setTab] = useState('upload')
 
   useEffect(() => {
     if (!slug) return
@@ -62,87 +90,128 @@ export default function GuestGallery() {
   }, [slug])
 
   const pubUrl = import.meta.env.VITE_SITE_URL || window.location.origin
+  const accent = event?.accent_color || 'var(--sedetik-pink)'
+  const wishes = photos.filter((p) => p.message?.trim())
+
+  if (loading) return <div className="loading">{t('loading')}</div>
+  if (!event) return <div className="error">Event not found</div>
 
   return (
-    <div style={{ minHeight: '100vh' }}>
-      {/* Gallery Header */}
-      <div className="gallery-header">
-        {event ? (
-          <>
-            <div className="eyebrow" style={{ color: event.accent_color || 'var(--gold)' }}>
-              {t('brand')}
-            </div>
-            <h1 className="script" style={{ color: event.accent_color || 'var(--gold)' }}>
-              {event.title}
-            </h1>
-            <div className="date">{formatDate(event.date, lang)}{timeRange(event) && ` · ${timeRange(event)}`}</div>
-            {event.host_names && <div className="date">{event.host_names}</div>}
-            <p className="invite" style={{ marginTop: 8 }}>{event.welcome_message}</p>
+    <div className="mg-app">
+      {/* Couple header */}
+      <header className="mg-hero">
+        <div className="mg-hero-eyebrow" style={{ color: accent }}>Walimatulurus</div>
+        <h1 className="mg-hero-couple">{event.couple_name || event.title}</h1>
+        <div className="mg-hero-date">
+          {formatDate(event.date, lang)}{timeRange(event) && ` · ${timeRange(event)}`}
+        </div>
+        {/* `venue` comes from the signup wizard, `venue_name` from the admin form. */}
+        {(event.venue || event.venue_name) && (
+          <div className="mg-hero-venue">{event.venue || event.venue_name}</div>
+        )}
+        {event.host_names && <div className="mg-hero-date">{event.host_names}</div>}
+        {event.welcome_message && <p className="mg-hero-welcome">{event.welcome_message}</p>}
 
-            {(event.venue_name || event.venue_address || event.contact_phone) && (
-              <div className="ceremony-info">
-                {event.venue_name && <div className="ceremony-venue">{event.venue_name}</div>}
-                {event.venue_address && <div className="ceremony-line">{event.venue_address}</div>}
-                {event.contact_phone && (
-                  <div className="ceremony-line">
-                    <a href={`tel:${event.contact_phone.replace(/\s+/g, '')}`}>{event.contact_phone}</a>
+        {(event.venue_address || event.contact_phone || event.venue_map_url) && (
+          <div className="ceremony-info">
+            {event.venue_address && <div className="ceremony-line">{event.venue_address}</div>}
+            {event.contact_phone && (
+              <div className="ceremony-line">
+                <a href={`tel:${event.contact_phone.replace(/\s+/g, '')}`}>{event.contact_phone}</a>
+              </div>
+            )}
+            {event.venue_map_url && (
+              <a
+                className="btn btn-sm btn-outline"
+                style={{ marginTop: 10 }}
+                href={event.venue_map_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t('getDirections')}
+              </a>
+            )}
+          </div>
+        )}
+      </header>
+
+      {/* Tab content */}
+      <div className="mg-body">
+        {tab === 'upload' && (
+          <>
+            <PhotoUpload
+              eventId={event.id}
+              eventSlug={slug}
+              accentColor={accent}
+              onUploaded={handleUploaded}
+            />
+
+            <div className="mg-section-label">{photos.length} {t('photos')}</div>
+
+            {photos.length > 0 ? (
+              <div className="mg-photo-grid">
+                {photos.map((p, i) => (
+                  <div key={p.id} className="mg-photo" onClick={() => setSlideIndex(i)}>
+                    <img src={p.image_url} alt={p.guest_name || 'Guest photo'} loading="lazy" />
+                    {p.guest_name && (
+                      <div className="sample-overlay"><strong>{p.guest_name}</strong></div>
+                    )}
                   </div>
-                )}
-                {event.venue_map_url && (
-                  <a
-                    className="btn btn-sm btn-outline"
-                    style={{ marginTop: 10 }}
-                    href={event.venue_map_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t('getDirections')}
-                  </a>
-                )}
+                ))}
+              </div>
+            ) : (
+              <div className="mg-empty">
+                <div className="mg-empty-icon">📸</div>
+                <p>{t('noPhotos')}</p>
               </div>
             )}
           </>
-        ) : (
-          <>{loading && <div className="loading">{t('loading')}</div>}</>
         )}
-        {!event && !loading && <div className="error">Event not found</div>}
-      </div>
 
-      {/* Upload Section */}
-      {event && (
-        <PhotoUpload eventId={event.id} eventSlug={slug} accentColor={event.accent_color || 'var(--gold)'} onUploaded={handleUploaded} />
-      )}
-
-      {/* Divider */}
-      {photos.length > 0 && (
-        <div style={{ textAlign: 'center', margin: '20px 0' }}>
-          <div className="eyebrow">{photos.length} {t('photos')}</div>
-        </div>
-      )}
-
-      {/* Photo Grid */}
-      <div style={{ display: 'flex', justifyContent: 'center', padding: '0 20px 60px' }}>
-        {photos.length > 0 ? (
-          <div className="photo-grid">
-            {photos.map((p, i) => (
-              <div key={p.id} className="photo-item" onClick={() => setSlideIndex(i)}>
-                <img src={p.image_url} alt={p.guest_name || 'Guest photo'} loading="lazy" />
-                {(p.guest_name || p.message) && (
-                  <div className="overlay">
-                    {p.guest_name && <strong>{p.guest_name}</strong>}
-                    {p.message && <div>{p.message}</div>}
+        {tab === 'message' && (
+          <>
+            <div className="mg-section-label">{wishes.length} ucapan</div>
+            {wishes.length > 0 ? (
+              wishes.map((w) => (
+                <div key={w.id} className="mg-card mg-wish">
+                  <div className="mg-wish-top">
+                    <span className="mg-avatar" style={{ color: accent }}>
+                      {(w.guest_name || '?')[0]}
+                    </span>
+                    <div>
+                      <strong>{w.guest_name || 'Tetamu'}</strong>
+                      <span className="mg-wish-time">{formatDate(w.created_at)}</span>
+                    </div>
                   </div>
-                )}
+                  <p>{w.message}</p>
+                </div>
+              ))
+            ) : (
+              <div className="mg-empty">
+                <div className="mg-empty-icon">💌</div>
+                <p>Belum ada ucapan. Jadilah yang pertama!</p>
               </div>
-            ))}
-          </div>
-        ) : (
-          !loading && (
-            <div className="empty">
-              <div style={{ fontSize: 48, marginBottom: 12 }}>📸</div>
-              <h3>{t('noPhotos')}</h3>
-            </div>
-          )
+            )}
+            <button className="btn btn-primary btn-block" onClick={() => setTab('upload')}>
+              Tinggalkan Ucapan
+            </button>
+          </>
+        )}
+
+        {tab === 'audio' && (
+          <>
+            <div className="mg-section-label">Lagu majlis</div>
+            {event.audio_url ? (
+              <div className="mg-card">
+                <audio src={event.audio_url} controls style={{ width: '100%' }} />
+              </div>
+            ) : (
+              <div className="mg-empty">
+                <div className="mg-empty-icon">🎵</div>
+                <p>Belum ada lagu majlis ditetapkan.</p>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -162,12 +231,26 @@ export default function GuestGallery() {
         </div>
       )}
 
-      {/* Footer */}
-      <div style={{ textAlign: 'center', padding: '20px', fontSize: 12, color: 'var(--ink-faint)' }}>
-        <a href={pubUrl} style={{ textDecoration: 'none', color: 'inherit' }}>
-          Powered by {t('brand')}
-        </a>
-      </div>
+      {/* Powered by */}
+      <a className="mg-powered" href={pubUrl}>
+        Powered by <Logo height={16} style={{ opacity: 0.75 }} />
+      </a>
+
+      {/* Bottom menu */}
+      <nav className="mg-tabbar">
+        {TABS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={`mg-tab ${tab === id ? 'active' : ''}`}
+            onClick={() => setTab(id)}
+            aria-current={tab === id}
+          >
+            <Icon />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }

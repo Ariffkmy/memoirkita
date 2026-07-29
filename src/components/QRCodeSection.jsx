@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { useLang } from '../context/LangContext'
+import Logo from './Logo'
 
 export default function QRCodeSection({ url, title, coupleName, date }) {
   const { t } = useLang()
@@ -18,7 +19,7 @@ export default function QRCodeSection({ url, title, coupleName, date }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'center' }}>
       <div className="qr-section" ref={qrRef}>
-        <div className="eyebrow">{t('brand')}</div>
+        <Logo height={32} style={{ margin: '0 auto' }} />
         <h3 style={{ fontFamily: 'var(--font-script)', fontSize: 24, margin: '8px 0 4px', color: 'var(--gold)' }}>
           {title}
         </h3>
