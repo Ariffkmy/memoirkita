@@ -15,6 +15,14 @@ CREATE TABLE events (
   accent_color VARCHAR(7) DEFAULT '#c9a94e',
   is_active BOOLEAN DEFAULT true,
   welcome_message TEXT DEFAULT 'Scan to share your wishes!',
+  -- Ceremony / venue details
+  venue_name VARCHAR(255),
+  venue_address TEXT,
+  venue_map_url TEXT,
+  ceremony_start TIME,
+  ceremony_end TIME,
+  host_names VARCHAR(255),
+  contact_phone VARCHAR(50),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -39,15 +47,16 @@ CREATE TABLE photos (
 CREATE OR REPLACE FUNCTION public_handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.events (id, slug, title, date, couple_name, email, password_hash)
+  INSERT INTO public.events (id, slug, title, date, couple_name, email, password_hash, is_active)
   VALUES (
     NEW.id,
-    NEW.raw_user_meta_data->>'slug',
-    NEW.raw_user_meta_data->>'title',
-    (NEW.raw_user_meta_data->>'date')::DATE,
-    NEW.raw_user_meta_data->>'couple_name',
+    COALESCE(NULLIF(NEW.raw_user_meta_data->>'slug', ''), 'event-' || SUBSTRING(NEW.id::TEXT, 1, 8)),
+    COALESCE(NULLIF(NEW.raw_user_meta_data->>'title', ''), 'Our Wedding'),
+    COALESCE(NULLIF(NEW.raw_user_meta_data->>'date', '')::DATE, CURRENT_DATE),
+    COALESCE(NULLIF(NEW.raw_user_meta_data->>'couple_name', ''), SPLIT_PART(NEW.email, '@', 1)),
     NEW.email,
-    NEW.encrypted_password
+    NEW.encrypted_password,
+    false
   );
   RETURN NEW;
 END;
@@ -60,6 +69,10 @@ ALTER TABLE photos ENABLE ROW LEVEL SECURITY;
 -- Events: couple can only see their own event
 CREATE POLICY "Users can view own event" ON events
   FOR SELECT USING (auth.uid() = id);
+
+-- Events: guests need the event row to render the public gallery at /g/:slug
+CREATE POLICY "Anyone can view active events" ON events
+  FOR SELECT USING (is_active = true);
 
 CREATE POLICY "Users can update own event" ON events
   FOR UPDATE USING (auth.uid() = id);
@@ -114,5 +127,20 @@ $$ LANGUAGE sql STABLE SECURITY DEFINER;
 CREATE POLICY "Admins can view all events" ON events
   FOR SELECT USING (is_admin());
 
+CREATE POLICY "Admins can create events" ON events
+  FOR INSERT WITH CHECK (is_admin());
+
+CREATE POLICY "Admins can update events" ON events
+  FOR UPDATE USING (is_admin()) WITH CHECK (is_admin());
+
+CREATE POLICY "Admins can delete events" ON events
+  FOR DELETE USING (is_admin());
+
 CREATE POLICY "Admins can view all photos" ON photos
   FOR SELECT USING (is_admin());
+
+CREATE POLICY "Admins can manage photos" ON photos
+  FOR UPDATE USING (is_admin()) WITH CHECK (is_admin());
+
+CREATE POLICY "Admins can delete photos" ON photos
+  FOR DELETE USING (is_admin());

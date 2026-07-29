@@ -14,6 +14,7 @@ export default function Dashboard({ session }) {
   const [activeTab, setActiveTab] = useState('gallery')
   const [photos, setPhotos] = useState([])
   const [showNewForm, setShowNewForm] = useState(false)
+  const [createError, setCreateError] = useState('')
 
   const [form, setForm] = useState({
     title: '',
@@ -66,8 +67,16 @@ export default function Dashboard({ session }) {
       .select()
       .single()
 
-    if (!error && data) {
+    if (error) {
+      // Only admins hold an INSERT policy on events, so this is the expected
+      // path for a couple — surface it instead of appearing to do nothing.
+      setCreateError(error.code === '23505' ? t('errors.slugTaken') : t('errors.saveFailed'))
+      return
+    }
+
+    if (data) {
       setShowNewForm(false)
+      setCreateError('')
       setForm({ title: '', couple_name: '', date: '', email: '', slug: '' })
       loadEvents()
       selectEvent(data)
@@ -123,6 +132,7 @@ export default function Dashboard({ session }) {
               <label>{t('slug')}</label>
               <input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} required />
             </div>
+            {createError && <div className="form-error">{createError}</div>}
             <button type="submit" className="btn btn-primary btn-block">{t('createEvent')}</button>
           </form>
         </div>

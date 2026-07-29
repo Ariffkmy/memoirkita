@@ -100,11 +100,38 @@ const translations = {
     allEvents: 'All Events',
     noEventsYet: 'No events created yet.',
     inactive: 'Inactive',
+    registerEvent: 'Register New Event',
+    editEvent: 'Edit Event',
+    edit: 'Edit',
+    cancel: 'Cancel',
+    activate: 'Activate',
+    deactivate: 'Deactivate',
+    activeEvent: 'Event is live',
+    activeEventHint: 'Inactive events are hidden from guests at the public gallery link.',
+    confirmDeleteEvent: 'Delete "{name}" and its {count} photo(s)? This cannot be undone.',
+    sectionBasics: 'Event Details',
+    sectionCeremony: 'Ceremony Information',
+    sectionLook: 'Gallery Appearance',
+    venueName: 'Venue Name',
+    venueAddress: 'Venue Address',
+    venueMapUrl: 'Map Link (Google Maps / Waze)',
+    ceremonyStart: 'Starts',
+    ceremonyEnd: 'Ends',
+    hostNames: 'Hosted By',
+    hostNamesHint: 'e.g. Mr & Mrs Ahmad',
+    contactPhone: 'Contact Number',
+    fontPair: 'Font Pair',
+    slugHint: 'Changing this breaks QR codes already printed.',
+    emailHint: 'The couple signs in with this email.',
+    getDirections: 'Get Directions',
     errors: {
       required: 'This field is required',
       invalidEmail: 'Invalid email',
       uploadFailed: 'Upload failed. Please try again.',
       authFailed: 'Invalid email or password',
+      slugRequired: 'Event URL is required',
+      slugTaken: 'That event URL is already taken. Choose another.',
+      saveFailed: 'Could not save. Please try again.',
     }
   },
   ms: {
@@ -204,11 +231,38 @@ const translations = {
     allEvents: 'Semua Acara',
     noEventsYet: 'Belum ada acara dicipta.',
     inactive: 'Tidak Aktif',
+    registerEvent: 'Daftar Acara Baru',
+    editEvent: 'Sunting Acara',
+    edit: 'Sunting',
+    cancel: 'Batal',
+    activate: 'Aktifkan',
+    deactivate: 'Nyahaktifkan',
+    activeEvent: 'Acara sedang aktif',
+    activeEventHint: 'Acara tidak aktif disembunyikan daripada tetamu di pautan galeri awam.',
+    confirmDeleteEvent: 'Padam "{name}" dan {count} fotonya? Tindakan ini tidak boleh dibatalkan.',
+    sectionBasics: 'Butiran Acara',
+    sectionCeremony: 'Maklumat Majlis',
+    sectionLook: 'Rupa Galeri',
+    venueName: 'Nama Tempat',
+    venueAddress: 'Alamat Tempat',
+    venueMapUrl: 'Pautan Peta (Google Maps / Waze)',
+    ceremonyStart: 'Bermula',
+    ceremonyEnd: 'Tamat',
+    hostNames: 'Dijemput Oleh',
+    hostNamesHint: 'cth. Encik & Puan Ahmad',
+    contactPhone: 'Nombor Untuk Dihubungi',
+    fontPair: 'Pasangan Fon',
+    slugHint: 'Menukar ini merosakkan kod QR yang telah dicetak.',
+    emailHint: 'Pasangan log masuk dengan emel ini.',
+    getDirections: 'Dapatkan Arah',
     errors: {
       required: 'Ruangan ini wajib diisi',
       invalidEmail: 'Emel tidak sah',
       uploadFailed: 'Muat naik gagal. Sila cuba lagi.',
       authFailed: 'Emel atau kata laluan salah',
+      slugRequired: 'URL acara wajib diisi',
+      slugTaken: 'URL acara itu telah digunakan. Sila pilih yang lain.',
+      saveFailed: 'Gagal menyimpan. Sila cuba lagi.',
     }
   }
 }
@@ -223,8 +277,10 @@ export function LangProvider({ children }) {
       val = val?.[k]
     }
     if (!val) return key
-    if (params.name) return val.replace('{name}', params.name)
-    return val
+    if (typeof val !== 'string') return val
+    return val.replace(/\{(\w+)\}/g, (match, name) =>
+      name in params ? params[name] : match
+    )
   }
 
   return (

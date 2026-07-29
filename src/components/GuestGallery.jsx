@@ -4,6 +4,24 @@ import { supabase } from '../supabaseClient'
 import { useLang } from '../context/LangContext'
 import PhotoUpload from './PhotoUpload'
 
+function formatDate(date, lang) {
+  if (!date) return ''
+  // The DATE column is 'YYYY-MM-DD'; parse as local so the day never shifts.
+  const [y, m, d] = date.split('-').map(Number)
+  if (!y || !m || !d) return date
+  return new Date(y, m - 1, d).toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  })
+}
+
+/** 'HH:MM:SS' columns rendered as e.g. '11:00 – 16:00'. */
+function timeRange({ ceremony_start, ceremony_end }) {
+  const start = ceremony_start?.slice(0, 5)
+  const end = ceremony_end?.slice(0, 5)
+  if (start && end) return `${start} – ${end}`
+  return start || end || ''
+}
+
 export default function GuestGallery() {
   const { slug } = useParams()
   const { t, lang, setLang } = useLang()
@@ -57,8 +75,32 @@ export default function GuestGallery() {
             <h1 className="script" style={{ color: event.accent_color || 'var(--gold)' }}>
               {event.title}
             </h1>
-            <div className="date">{event.date}</div>
+            <div className="date">{formatDate(event.date, lang)}{timeRange(event) && ` · ${timeRange(event)}`}</div>
+            {event.host_names && <div className="date">{event.host_names}</div>}
             <p className="invite" style={{ marginTop: 8 }}>{event.welcome_message}</p>
+
+            {(event.venue_name || event.venue_address || event.contact_phone) && (
+              <div className="ceremony-info">
+                {event.venue_name && <div className="ceremony-venue">{event.venue_name}</div>}
+                {event.venue_address && <div className="ceremony-line">{event.venue_address}</div>}
+                {event.contact_phone && (
+                  <div className="ceremony-line">
+                    <a href={`tel:${event.contact_phone.replace(/\s+/g, '')}`}>{event.contact_phone}</a>
+                  </div>
+                )}
+                {event.venue_map_url && (
+                  <a
+                    className="btn btn-sm btn-outline"
+                    style={{ marginTop: 10 }}
+                    href={event.venue_map_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t('getDirections')}
+                  </a>
+                )}
+              </div>
+            )}
           </>
         ) : (
           <>{loading && <div className="loading">{t('loading')}</div>}</>
