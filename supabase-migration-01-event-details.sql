@@ -23,8 +23,26 @@ DROP POLICY IF EXISTS "Anyone can view active events" ON events;
 CREATE POLICY "Anyone can view active events" ON events
   FOR SELECT USING (is_active = true);
 
--- 3. Admin write access (previously admins were SELECT-only, and there was no
---    INSERT policy on events at all, so creating an event from the UI failed).
+-- 3. Admin access.
+--    The helper is (re)created here because databases provisioned from an
+--    earlier supabase-schema.sql have no is_admin() — every policy below
+--    calls it, so it must exist first.
+--    Keep the email list in sync with ADMIN_EMAILS in src/adminConfig.js.
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN AS $$
+  SELECT (auth.jwt() ->> 'email') IN ('nakrayadigitalcard@gmail.com');
+$$ LANGUAGE sql STABLE SECURITY DEFINER;
+
+DROP POLICY IF EXISTS "Admins can view all events" ON events;
+CREATE POLICY "Admins can view all events" ON events
+  FOR SELECT USING (is_admin());
+
+DROP POLICY IF EXISTS "Admins can view all photos" ON photos;
+CREATE POLICY "Admins can view all photos" ON photos
+  FOR SELECT USING (is_admin());
+
+-- Admin write access (previously admins were SELECT-only, and there was no
+-- INSERT policy on events at all, so creating an event from the UI failed).
 DROP POLICY IF EXISTS "Admins can create events" ON events;
 CREATE POLICY "Admins can create events" ON events
   FOR INSERT WITH CHECK (is_admin());
