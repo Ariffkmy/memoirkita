@@ -31,12 +31,12 @@ const TABS = [
   { id: 'audio', label: 'Audio', Icon: AudioIcon },
 ]
 
-function formatDate(date, lang) {
+function formatDate(date) {
   if (!date) return ''
   // The DATE column is 'YYYY-MM-DD'; parse as local so the day never shifts.
   const [y, m, d] = date.split('-').map(Number)
   if (!y || !m || !d) return date
-  return new Date(y, m - 1, d).toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-GB', {
+  return new Date(y, m - 1, d).toLocaleDateString('ms-MY', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
 }
@@ -51,7 +51,7 @@ function timeRange({ ceremony_start, ceremony_end }) {
 
 export default function GuestGallery() {
   const { slug } = useParams()
-  const { t, lang } = useLang()
+  const { t } = useLang()
   const [event, setEvent] = useState(null)
   const [photos, setPhotos] = useState([])
   const [loading, setLoading] = useState(true)
@@ -103,7 +103,7 @@ export default function GuestGallery() {
         <div className="mg-hero-eyebrow" style={{ color: accent }}>Walimatulurus</div>
         <h1 className="mg-hero-couple">{event.couple_name || event.title}</h1>
         <div className="mg-hero-date">
-          {formatDate(event.date, lang)}{timeRange(event) && ` · ${timeRange(event)}`}
+          {formatDate(event.date)}{timeRange(event) && ` · ${timeRange(event)}`}
         </div>
         {/* `venue` comes from the signup wizard, `venue_name` from the admin form. */}
         {(event.venue || event.venue_name) && (
