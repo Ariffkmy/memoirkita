@@ -4,6 +4,7 @@ import { LangProvider } from './context/LangContext'
 import { supabase } from './supabaseClient'
 import { isAdmin } from './adminConfig'
 import Navbar from './components/Navbar'
+import SparkleCursor from './components/SparkleCursor'
 import Landing from './components/Landing'
 import SampleGallery from './components/SampleGallery'
 import CreateGallery from './components/CreateGallery'
@@ -40,6 +41,7 @@ function App() {
   return (
     <LangProvider>
       <BrowserRouter>
+        <SparkleCursor />
         <Navbar session={session} />
         <Routes>
           <Route path="/" element={<Landing />} />

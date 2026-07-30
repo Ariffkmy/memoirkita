@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Logo from './Logo'
 import WhatsAppButton from './WhatsAppButton'
@@ -81,24 +81,46 @@ const faqData = [
   { q: 'Bagaimana jika saya perlukan lebih banyak gambar?', a: 'Semua pelan termasuk ruang simpanan yang lumayan. Jika anda perlukan lebih — naik taraf sahaja atau hubungi kami. Tiada data dipadam tanpa notis.' },
 ]
 
+const heroSlides = [1, 2, 3, 4, 5]
+
 export default function Landing() {
   const navigate = useNavigate()
   const [openFaq, setOpenFaq] = useState(null)
+  const [slide, setSlide] = useState(0)
+
+  // Auto-advance the hero background
+  useEffect(() => {
+    const id = setInterval(() => {
+      setSlide((i) => (i + 1) % heroSlides.length)
+    }, 5000)
+    return () => clearInterval(id)
+  }, [])
 
   return (
     <div className="landing">
 
       {/* ─── HERO ─── */}
       <section className="landing-hero">
+        <div className="landing-hero-bg" aria-hidden="true">
+          {heroSlides.map((n, i) => (
+            <img
+              key={n}
+              src={`/hero/${n}.jpg`}
+              alt=""
+              className={i === slide ? 'is-active' : ''}
+              loading={i === 0 ? 'eager' : 'lazy'}
+            />
+          ))}
+        </div>
         <div className="landing-hero-inner">
           <div className="landing-hero-text">
-            <div className="landing-hero-tag">Buku Tetamu Digital untuk Pasangan Malaysia</div>
+            <div className="landing-hero-tag">Guestbook Digital untuk Pasangan Malaysia</div>
             <h1 className="landing-hero-headline">
-              Gambar, ucapan, dan kenangan<br />
-              <em>dalam sekejap</em>
+              Guestbook Digital Untuk<br />
+              <em>Hari Perkahwinan Anda</em>
             </h1>
             <p className="landing-hero-sub">
-              Buku tetamu digital untuk pasangan Malaysia. Tetamu imbas QR, ambil gambar selfie, dan tinggalkan ucapan — tanpa app, tanpa log masuk.
+              Guestbook digital untuk pasangan Malaysia. Tetamu imbas QR, ambil gambar selfie, dan tinggalkan ucapan — tanpa app, tanpa log masuk.
             </p>
             <div className="landing-hero-actions">
               <button className="btn btn-primary" onClick={() => navigate('/cipta')}>Cipta Galeri Anda</button>
@@ -111,6 +133,8 @@ export default function Landing() {
             </div>
           </div>
 
+          {/* Right column — reserved for the phone mock */}
+          <div className="landing-hero-visual" />
         </div>
       </section>
 
@@ -226,7 +250,7 @@ export default function Landing() {
       <section className="landing-cta">
         <div className="landing-cta-inner">
           <h2>Sedia untuk cipta galeri anda?</h2>
-          <p>Sediakan buku tetamu perkahwinan anda dalam bawah 2 minit. Tetamu anda pasti suka.</p>
+          <p>Sediakan guestbook perkahwinan anda dalam bawah 2 minit. Tetamu anda pasti suka.</p>
           <button className="btn" onClick={() => navigate('/cipta')}>Cipta Galeri Anda</button>
         </div>
       </section>

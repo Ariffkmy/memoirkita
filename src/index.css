@@ -493,16 +493,50 @@ label {
 }
 
 .landing-hero-inner {
-  max-width: 900px;
+  position: relative;
+  z-index: 2;
+  max-width: var(--sedetik-container);
   margin: 0 auto;
   padding: 110px 24px 120px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 48px;
   align-items: center;
-  justify-content: center;
-  text-align: center;
+  text-align: left;
   min-height: 88vh;
 }
+
+/* Auto-advancing wedding slideshow behind the hero — unblurred */
+.landing-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.landing-hero-bg img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.4s ease-in-out;
+}
+
+.landing-hero-bg img.is-active { opacity: 1; }
+
+/* Light wash: keeps the left-hand copy readable, lets the photo show */
+.landing-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(100deg, rgba(248,232,228,0.85) 0%, rgba(248,232,228,0.55) 30%, rgba(248,232,228,0.08) 55%, rgba(248,232,228,0) 75%);
+  pointer-events: none;
+}
+
+.landing-hero-visual { position: relative; z-index: 2; min-height: 380px; }
 
 .landing-hero-text { position: relative; z-index: 2; }
 
@@ -538,15 +572,15 @@ label {
   font-size: 19px;
   line-height: 1.7;
   color: var(--sedetik-muted);
-  max-width: 660px;
-  margin: 0 auto 8px;
+  max-width: 560px;
+  margin: 0 0 8px;
 }
 
 .landing-hero-actions {
   display: flex;
   gap: 12px;
   margin-top: 36px;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .landing-hero-actions .btn { padding: 16px 32px; font-size: 15px; }
@@ -570,7 +604,7 @@ label {
   gap: 28px;
   margin-top: 32px;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .landing-hero-badge {
@@ -590,6 +624,21 @@ label {
 
 @media (max-width: 1024px) {
   .landing-hero-headline { font-size: 56px; }
+}
+
+@media (max-width: 900px) {
+  .landing-hero-inner {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 40px;
+  }
+  .landing-hero-sub { margin-left: auto; margin-right: auto; }
+  .landing-hero-actions { justify-content: center; }
+  .landing-hero-badge-row { justify-content: center; }
+  .landing-hero-visual { min-height: 0; }
+  .landing-hero::after {
+    background: linear-gradient(to bottom, rgba(248,232,228,0.88), rgba(248,232,228,0.78));
+  }
 }
 
 @media (max-width: 768px) {
@@ -1933,4 +1982,41 @@ label {
 .btn.is-disabled {
   opacity: 0.45;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-bg img { transition: none; }
+}
+
+/* ── Cursor sparkle trail ── */
+.sparkle-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sparkle {
+  position: absolute;
+  display: block;
+  transform: translate(-50%, -50%) scale(0) rotate(0deg);
+  clip-path: polygon(
+    50% 0%, 60% 40%, 100% 50%, 60% 60%,
+    50% 100%, 40% 60%, 0% 50%, 40% 40%
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: sparkle-pop 900ms ease-out forwards;
+}
+
+@keyframes sparkle-pop {
+  0%   { transform: translate(-50%, -50%) scale(0) rotate(0deg); opacity: 0; }
+  25%  { transform: translate(-50%, -50%) scale(1) rotate(var(--spin, 45deg)); opacity: 1; }
+  55%  { opacity: 0.85; }
+  100% { transform: translate(-50%, -60%) scale(0.2) rotate(var(--spin, 45deg)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkle-layer { display: none; }
 }
