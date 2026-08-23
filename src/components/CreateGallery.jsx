@@ -70,13 +70,39 @@ export default function CreateGallery() {
       },
     })
 
-    setSaving(false)
-
     if (authError) {
+      setSaving(false)
       setError(
         authError.message?.includes('already')
           ? 'Emel ini sudah didaftarkan. Sila log masuk.'
           : 'Gagal mencipta galeri. Sila cuba lagi.'
+      )
+      return
+    }
+
+    // With email confirmation on, Supabase does not error for an address that
+    // is already registered — it returns a user with no identities. Without
+    // this check we would show a QR for a gallery that was never created.
+    if (data?.user && data.user.identities?.length === 0) {
+      setSaving(false)
+      setError('Emel ini sudah didaftarkan. Sila log masuk.')
+      return
+    }
+
+    // The event row is written by a trigger on auth.users. Confirm it landed,
+    // so we never hand out a QR that resolves to "Event not found".
+    const { data: created } = await supabase
+      .from('events')
+      .select('slug')
+      .eq('slug', slug)
+      .maybeSingle()
+
+    setSaving(false)
+
+    if (!created) {
+      setError(
+        'Akaun anda dicipta tetapi galeri gagal dijana. Sila hubungi kami — ' +
+        'pencetus pangkalan data (on_auth_user_created) mungkin belum dipasang.'
       )
       return
     }
